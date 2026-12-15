@@ -152,7 +152,7 @@ const snapshot: typeof user = user; // `typeof user` IS highlighted
 
 const plain = 42;
 function add(a: number, b: number): number {
-  //                    ^^^^^^        ^^^^^^       ^^^^^^  <- only these tint
+  //            ^^^^^^     ^^^^^^   ^^^^^^  <- only these tint
   return a + b;
 }
 enum Direction {
