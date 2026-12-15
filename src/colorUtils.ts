@@ -121,22 +121,15 @@ export function applyIntensity(hex: string, percent: number): string {
   return rgbaToHex({ ...rgba, a: rgba.a * p });
 }
 
-/** Neutral grays standing in for "dimmed text" per theme kind. */
-const CAMO_RGB = {
-  dark: [204, 204, 204],
-  light: [68, 68, 68],
-} as const;
-
 /**
- * Foreground color that fades type-space text toward the editor background.
- * `percent` is the camouflage amount (0-100): alpha is (100-percent)/100,
- * so 0 keeps full-strength neutral text and 100 is fully transparent.
+ * CSS `rgba()` string for `hex` at `alpha` (0-1). Used to interpolate a
+ * configured color toward whatever is painted behind it — i.e. the editor
+ * background — which is exactly what camouflage does per token category.
  */
-export function camouflageTextColor(
-  kind: "dark" | "light",
-  percent: number,
-): string {
-  const p = Math.min(100, Math.max(0, percent)) / 100;
-  const [r, g, b] = CAMO_RGB[kind];
-  return `rgba(${r}, ${g}, ${b}, ${(1 - p).toFixed(3)})`;
+export function colorWithAlpha(hex: string, alpha: number): string {
+  const c = normalizeHex(hex);
+  if (!c) return hex;
+  const { r, g, b } = hexToRgba(c);
+  const a = Math.min(1, Math.max(0, alpha));
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
 }

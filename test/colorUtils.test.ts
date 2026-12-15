@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyIntensity,
   applyTint,
-  camouflageTextColor,
+  colorWithAlpha,
   normalizeHex,
 } from "../src/colorUtils";
 
@@ -68,19 +68,16 @@ describe("applyIntensity", () => {
   });
 });
 
-describe("camouflageTextColor", () => {
-  it("returns neutral rgba fading toward transparent as percent grows", () => {
-    expect(camouflageTextColor("dark", 0)).toBe("rgba(204, 204, 204, 1.000)");
-    expect(camouflageTextColor("dark", 50)).toBe("rgba(204, 204, 204, 0.500)");
-    expect(camouflageTextColor("dark", 100)).toBe("rgba(204, 204, 204, 0.000)");
+describe("colorWithAlpha", () => {
+  it("produces rgba() strings clamped to 0-1", () => {
+    expect(colorWithAlpha("#4ec9b0", 0.5)).toBe("rgba(78, 201, 176, 0.5)");
+    expect(colorWithAlpha("#4ec9b0", 0)).toBe("rgba(78, 201, 176, 0)");
+    expect(colorWithAlpha("#4ec9b0", 1)).toBe("rgba(78, 201, 176, 1)");
+    expect(colorWithAlpha("#4ec9b0", 2)).toBe("rgba(78, 201, 176, 1)");
+    expect(colorWithAlpha("#4ec9b0", -1)).toBe("rgba(78, 201, 176, 0)");
   });
 
-  it("uses darker neutrals for light themes", () => {
-    expect(camouflageTextColor("light", 50)).toBe("rgba(68, 68, 68, 0.500)");
-  });
-
-  it("clamps percent to 0-100", () => {
-    expect(camouflageTextColor("dark", -20)).toBe("rgba(204, 204, 204, 1.000)");
-    expect(camouflageTextColor("dark", 250)).toBe("rgba(204, 204, 204, 0.000)");
+  it("passes through invalid input unchanged", () => {
+    expect(colorWithAlpha("junk", 0.5)).toBe("junk");
   });
 });

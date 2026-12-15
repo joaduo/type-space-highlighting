@@ -95,7 +95,11 @@ per-workspace in `.vscode/settings.json` — no global user settings needed.
 | `typescript.typeSpaceHighlight.backgroundLight` | string | `""` | Optional override used only on light themes |
 | `typescript.typeSpaceHighlight.intensity` | number | `100` | Highlight strength, 0–100. Scales the tint's alpha — lower values blend more with the editor background (0 = invisible) |
 | `typescript.typeSpaceHighlight.tint` | string | `""` | Optional hue tint (hex). Recolors the highlight toward that hue while keeping its subtlety. Black/gray/white = no tint |
-| `typescript.typeSpaceHighlight.camouflage` | number | `0` | Camouflage percentage (0–100): progressively fades type-space text and highlight toward the editor background, like frosted glass. `0` = normal highlight, `50` = half-faded, `100` = type space completely invisible |
+| `typescript.typeSpaceHighlight.camouflage` | number | `0` | Camouflage percentage (0–100): interpolates each type-space token color toward the editor background, like frosted glass. `0` = normal highlight, `50` = half-faded, `100` = type space completely invisible |
+| `typescript.typeSpaceHighlight.camouflageTypeColor` | string | `""` | Base color for type identifiers (`User`, `T`, `Map`) in camouflage mode. Empty = theme-aware default |
+| `typescript.typeSpaceHighlight.camouflageKeywordColor` | string | `""` | Base color for keywords (`string`, `as`, `keyof`, ...) in camouflage mode. Empty = theme-aware default |
+| `typescript.typeSpaceHighlight.camouflagePunctuationColor` | string | `""` | Base color for punctuation (`:`, `<`, `>`, `,`, `|`, ...) in camouflage mode. Empty = theme-aware default |
+| `typescript.typeSpaceHighlight.camouflageLiteralColor` | string | `""` | Base color for literals inside types (`"str"`, `42`, ...) in camouflage mode. Empty = theme-aware default |
 
 When no color is configured, a subtle default is picked automatically for
 dark and light themes. Example workspace override:

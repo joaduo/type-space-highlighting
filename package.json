@@ -53,7 +53,27 @@
           "default": 0,
           "minimum": 0,
           "maximum": 100,
-          "description": "Camouflage percentage (0-100): progressively fades type-space text and highlight toward the editor background, like frosted glass. 0 = normal highlight, 50 = half-faded, 100 = type space completely invisible (plain background only)."
+          "description": "Camouflage percentage (0-100): progressively interpolates each type-space token color toward the editor background, like frosted glass. 0 = normal highlight, 50 = half-faded, 100 = type space completely invisible (plain background only)."
+        },
+        "typescript.typeSpaceHighlight.camouflageTypeColor": {
+          "type": "string",
+          "default": "",
+          "description": "Base color for type identifiers (User, T, Map) in camouflage mode. Empty = theme-aware default. Interpolated toward the editor background by the camouflage percentage."
+        },
+        "typescript.typeSpaceHighlight.camouflageKeywordColor": {
+          "type": "string",
+          "default": "",
+          "description": "Base color for keywords (string, number, as, keyof, ...) in camouflage mode. Empty = theme-aware default."
+        },
+        "typescript.typeSpaceHighlight.camouflagePunctuationColor": {
+          "type": "string",
+          "default": "",
+          "description": "Base color for punctuation (: ? < > , | & ...) in camouflage mode. Empty = theme-aware default."
+        },
+        "typescript.typeSpaceHighlight.camouflageLiteralColor": {
+          "type": "string",
+          "default": "",
+          "description": "Base color for literals inside types (\"str\", 42, ...) in camouflage mode. Empty = theme-aware default."
         }
       }
     }
