@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import { computeTypeSpaceRanges } from "../src/typeRanges";
+
+/** Extract the highlighted source text for each merged range, in order. */
+function highlighted(src: string, fileName = "file.ts"): string[] {
+  return computeTypeSpaceRanges(src, fileName).map((r) =>
+    src.slice(r.start, r.end),
+  );
+}
+
+describe("type-space highlighting", () => {
+  it("highlights only the type expressions in a mixed function", () => {
+    const src = `function createUser(data: UserData): Account {
+  const user: User = new User(data);
+  return user;
+}`;
+    expect(highlighted(src)).toEqual(["UserData", "Account", "User"]);
+  });
+
+  it("highlights an entire interface declaration but not `export`", () => {
+    const src = `export interface User {
+  id: number;
+  name: string;
+}`;
+    const ranges = computeTypeSpaceRanges(src);
+    expect(ranges).toHaveLength(1);
+    expect(src.slice(ranges[0]!.start, ranges[0]!.end)).toBe(
+      `interface User {
+  id: number;
+  name: string;
+}`,
+    );
+  });
+
+  it("highlights an entire type alias including nested expressions", () => {
+    const src = `type Tree = { value: number; children: Tree[] };`;
+    expect(highlighted(src)).toEqual([
+      `type Tree = { value: number; children: Tree[] }`,
+    ]);
+  });
+
+  it("highlights keyword types in annotations", () => {
+    const src = `function f(a: string, b: number): boolean {
+  return true;
+}`;
+    expect(highlighted(src)).toEqual(["string", "number", "boolean"]);
+  });
+
+  it("highlights generic type parameters with constraints and defaults", () => {
+    const src = `function identity<T extends object = {}>(value: T): T {
+  return value;
+}`;
+    expect(highlighted(src)).toEqual([
+      "T extends object = {}",
+      "T",
+      "T",
+    ]);
+  });
+
+  it("highlights nested generic type expressions as one region", () => {
+    const src = `declare const m: Map<string, User[]>;`;
+    expect(highlighted(src)).toEqual(["Map<string, User[]>"]);
+  });
+
+  it("highlights conditional, mapped, indexed access and infer types", () => {
+    const src = `type X<T> = T extends infer U ? U[] : never;
+type M = { [K in keyof T]: T[K] };`;
+    const texts = highlighted(src);
+    expect(texts).toHaveLength(2);
+    expect(texts[0]).toContain("T extends infer U ? U[] : never");
+    expect(texts[1]).toContain("[K in keyof T]: T[K]");
+  });
+
+  it("highlights keyof/typeof/readonly operators in type position", () => {
+    const src = `function keys(o: object): (keyof typeof o)[] {
+  return [] as readonly string[];
+}`;
+    expect(highlighted(src)).toEqual([
+      "object",
+      "(keyof typeof o)[]",
+      "readonly string[]",
+    ]);
+  });
+
+  it("highlights as/satisfies/assertion type operands only", () => {
+    const src = `const a = x as User;
+const b = y satisfies Config;
+const c = z!;
+let d!: number;`;
+    expect(highlighted(src)).toEqual(["User", "Config", "!", "!", "number"]);
+  });
+
+  it("highlights type-only imports and exports", () => {
+    const src = `import type { A } from 'a';
+import type B from 'b';
+export type { C };
+export type * as ns from 'd';`;
+    const texts = highlighted(src);
+    expect(texts).toHaveLength(4);
+    expect(texts[0]).toBe(`import type { A } from 'a'`);
+    expect(texts[1]).toBe(`import type B from 'b'`);
+    expect(texts[2]).toBe(`export type { C }`);
+    expect(texts[3]).toBe(`export type * as ns from 'd'`);
+  });
+
+  it("highlights only the type specifier in mixed imports/exports", () => {
+    const src = `import { type A, b } from 'm';
+export { type C, d };`;
+    expect(highlighted(src)).toEqual(["type A", "type C"]);
+  });
+
+  it("does not highlight runtime typeof", () => {
+    const src = `const t = typeof obj === 'string';
+const u: typeof obj = obj;`;
+    expect(highlighted(src)).toEqual(["typeof obj"]);
+  });
+
+  it("highlights implements types but keeps class extends value runtime", () => {
+    const src = `class D extends Base<string> implements Iface<number>, Other {}`;
+    expect(highlighted(src)).toEqual(["string", "Iface<number>, Other"]);
+  });
+
+  it("highlights class member type annotations but not the class itself", () => {
+    const src = `class User {
+  name: string = '';
+  greet(msg: string): void {}
+}`;
+    expect(highlighted(src)).toEqual(["string", "string", "void"]);
+  });
+
+  it("highlights index signatures inside classes", () => {
+    const src = `class Store {
+  [key: string]: number;
+}`;
+    expect(highlighted(src)).toEqual(["[key: string]: number"]);
+  });
+
+  it("handles incomplete syntax while typing", () => {
+    const src = `interface Foo {
+  bar: Map<string,`;
+    const texts = highlighted(src);
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts[0]).toContain("interface Foo");
+  });
+
+  it("highlights type assertions in angle-bracket form", () => {
+    const src = `const u = <User>data;`;
+    expect(highlighted(src)).toEqual(["User"]);
+  });
+
+  it("works in .tsx files", () => {
+    const src = `const el = <div>{user.name}</div>;
+const u: User = fetchUser();`;
+    expect(highlighted(src, "file.tsx")).toEqual(["User"]);
+  });
+
+  it("does not highlight null literals or keywords in value positions", () => {
+    const src = `const x = null;
+const y = undefined;
+function f(): null { return null; }`;
+    expect(highlighted(src)).toEqual(["null"]);
+  });
+});

@@ -1,0 +1,59 @@
+{
+  "name": "typescript-type-space-highlight",
+  "displayName": "TypeScript Type Space Highlight",
+  "description": "Subtle background highlighting for TypeScript type-space regions (types, interfaces, annotations) so compile-time-only code is visually distinct from executable JavaScript.",
+  "version": "0.0.1",
+  "publisher": "local-learning",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "TypeScript Type Space Highlight",
+      "properties": {
+        "typescript.typeSpaceHighlight.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight TypeScript type-space regions with a subtle background color."
+        },
+        "typescript.typeSpaceHighlight.background": {
+          "type": "string",
+          "default": "",
+          "description": "Background color for type-space regions (hex, e.g. #3a3f5c). Empty = automatic per theme kind."
+        },
+        "typescript.typeSpaceHighlight.backgroundLight": {
+          "type": "string",
+          "default": "",
+          "description": "Optional background color override for light themes. Empty = use 'background' or the automatic light default."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "package": "vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "typescript": "^5.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.32.0",
+    "esbuild": "^0.24.0",
+    "vitest": "^2.1.0"
+  }
+}

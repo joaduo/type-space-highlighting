@@ -1,0 +1,10 @@
+node_modules/
+src/
+test/
+esbuild.mjs
+tsconfig.json
+.gitignore
+.vscodeignore
+.plans/
+*.vsix
+**/*.map
