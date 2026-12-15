@@ -14,7 +14,7 @@ describe("type-space highlighting", () => {
   const user: User = new User(data);
   return user;
 }`;
-    expect(highlighted(src)).toEqual(["UserData", "Account", "User"]);
+    expect(highlighted(src)).toEqual([": UserData", ": Account", ": User"]);
   });
 
   it("highlights an entire interface declaration but not `export`", () => {
@@ -43,7 +43,7 @@ describe("type-space highlighting", () => {
     const src = `function f(a: string, b: number): boolean {
   return true;
 }`;
-    expect(highlighted(src)).toEqual(["string", "number", "boolean"]);
+    expect(highlighted(src)).toEqual([": string", ": number", ": boolean"]);
   });
 
   it("highlights generic type parameters with constraints and defaults", () => {
@@ -51,15 +51,32 @@ describe("type-space highlighting", () => {
   return value;
 }`;
     expect(highlighted(src)).toEqual([
-      "T extends object = {}",
-      "T",
-      "T",
+      "<T extends object = {}>",
+      ": T",
+      ": T",
+    ]);
+  });
+
+  it("highlights generic angle brackets on calls, news, and declarations", () => {
+    expect(highlighted(`foo<User, Admin>(x);`)).toEqual(["<User, Admin>"]);
+    expect(highlighted(`new Box<Map<string, number>>();`)).toEqual([
+      "<Map<string, number>>",
+    ]);
+    expect(highlighted(`class C<T> { x?: T; y!: string }`)).toEqual([
+      "<T>",
+      "?: T",
+      "!: string",
+    ]);
+    expect(highlighted(`const f = <T>(v: T): T => v;`)).toEqual([
+      "<T>",
+      ": T",
+      ": T",
     ]);
   });
 
   it("highlights nested generic type expressions as one region", () => {
     const src = `declare const m: Map<string, User[]>;`;
-    expect(highlighted(src)).toEqual(["Map<string, User[]>"]);
+    expect(highlighted(src)).toEqual([": Map<string, User[]>"]);
   });
 
   it("highlights conditional, mapped, indexed access and infer types", () => {
@@ -76,8 +93,8 @@ type M = { [K in keyof T]: T[K] };`;
   return [] as readonly string[];
 }`;
     expect(highlighted(src)).toEqual([
-      "object",
-      "(keyof typeof o)[]",
+      ": object",
+      ": (keyof typeof o)[]",
       "as readonly string[]",
     ]);
   });
@@ -92,8 +109,7 @@ const e = y as const;`;
       "as User",
       "satisfies Config",
       "!",
-      "!",
-      "number",
+      "!: number",
       "as const",
     ]);
   });
@@ -120,15 +136,12 @@ export { type C, d };`;
   it("does not highlight runtime typeof", () => {
     const src = `const t = typeof obj === 'string';
 const u: typeof obj = obj;`;
-    expect(highlighted(src)).toEqual(["typeof obj"]);
+    expect(highlighted(src)).toEqual([": typeof obj"]);
   });
 
   it("highlights implements types but keeps class extends value runtime", () => {
     const src = `class D extends Base<string> implements Iface<number>, Other {}`;
-    expect(highlighted(src)).toEqual([
-      "string",
-      "implements Iface<number>, Other",
-    ]);
+    expect(highlighted(src)).toEqual(["<string> implements Iface<number>, Other"]);
   });
 
   it("highlights class member type annotations but not the class itself", () => {
@@ -136,7 +149,7 @@ const u: typeof obj = obj;`;
   name: string = '';
   greet(msg: string): void {}
 }`;
-    expect(highlighted(src)).toEqual(["string", "string", "void"]);
+    expect(highlighted(src)).toEqual([": string", ": string", ": void"]);
   });
 
   it("highlights index signatures inside classes", () => {
@@ -162,7 +175,7 @@ const u: typeof obj = obj;`;
   it("works in .tsx files", () => {
     const src = `const el = <div>{user.name}</div>;
 const u: User = fetchUser();`;
-    expect(highlighted(src, "file.tsx")).toEqual(["User"]);
+    expect(highlighted(src, "file.tsx")).toEqual([": User"]);
   });
 
   it("excludes comments (and the space before them) inside declarations", () => {
@@ -194,13 +207,13 @@ const u: User = fetchUser();`;
   it("does not treat // inside regex literals as comments", () => {
     const src = `const r = /[//]/g as any;
 const u: User = r;`;
-    expect(highlighted(src)).toEqual(["as any", "User"]);
+    expect(highlighted(src)).toEqual(["as any", ": User"]);
   });
 
   it("does not highlight null literals or keywords in value positions", () => {
     const src = `const x = null;
 const y = undefined;
 function f(): null { return null; }`;
-    expect(highlighted(src)).toEqual(["null"]);
+    expect(highlighted(src)).toEqual([": null"]);
   });
 });

@@ -102,6 +102,69 @@ export function computeTypeSpaceRanges(
     }
   };
 
+  /**
+   * Start offset for a type node. When the node fills its parent's `.type`
+   * slot (annotations, return types, `as`/`satisfies` operands have no
+   * colon), the range is extended left over the `:`, `?` and `!` tokens so
+   * `x?: T` highlights as `?: T` — deleting the tint leaves plain JS.
+   */
+  const typeNodeStart = (node: ts.Node): number => {
+    const nodeStart = node.getStart(sf);
+    const parent = node.parent;
+    if (!parent || (parent as { type?: ts.Node }).type !== node) {
+      return nodeStart;
+    }
+    let start = nodeStart;
+    for (const child of parent.getChildren(sf)) {
+      if (child.end > nodeStart) break;
+      if (
+        child.kind === ts.SyntaxKind.ColonToken ||
+        child.kind === ts.SyntaxKind.QuestionToken ||
+        child.kind === ts.SyntaxKind.ExclamationToken
+      ) {
+        const s = child.getStart(sf);
+        if (s < start) start = s;
+      }
+    }
+    return start;
+  };
+
+  const pushTypeNode = (node: ts.Node): void =>
+    push(typeNodeStart(node), node.end);
+
+  /**
+   * `<` `>` brackets around type parameter/argument lists on non-type
+   * nodes (`foo<A>()`, `function f<T>()`, `class C<T>`). Type nodes don't
+   * need this — their brackets are already inside their own range.
+   */
+  const pushAngleBrackets = (node: ts.Node): void => {
+    const holder = node as {
+      typeParameters?: ts.NodeArray<ts.Node>;
+      typeArguments?: ts.NodeArray<ts.Node>;
+    };
+    const list = holder.typeParameters ?? holder.typeArguments;
+    if (!list || list.length === 0) return;
+    const firstStart = list[0]!.getStart(sf);
+    const lastEnd = list[list.length - 1]!.end;
+    let lt: ts.Node | undefined;
+    let gt: ts.Node | undefined;
+    for (const child of node.getChildren(sf)) {
+      if (
+        child.kind === ts.SyntaxKind.LessThanToken &&
+        child.end <= firstStart
+      ) {
+        lt = child;
+      } else if (
+        child.kind === ts.SyntaxKind.GreaterThanToken &&
+        child.getStart(sf) >= lastEnd
+      ) {
+        gt = child;
+        break;
+      }
+    }
+    if (lt && gt) push(lt.getStart(sf), gt.end);
+  };
+
   const visit = (node: ts.Node): void => {
     // Whole-declaration type-space regions.
     if (ts.isInterfaceDeclaration(node)) {
@@ -151,6 +214,7 @@ export function computeTypeSpaceRanges(
         if (hc.token === ts.SyntaxKind.ImplementsKeyword) {
           pushNode(node);
         } else {
+          pushAngleBrackets(node);
           node.typeArguments?.forEach(visit);
           visit(node.expression);
         }
@@ -177,9 +241,13 @@ export function computeTypeSpaceRanges(
     // `typeof`/`keyof`/`infer` in type position, import types, ...) plus the
     // keyword types (`string`, `number`, ...) that live in `.type` slots.
     if (isTypeSpaceKind(node.kind)) {
-      pushNode(node);
+      pushTypeNode(node);
       return;
     }
+
+    // `<` `>` of generic parameter/argument lists on calls, declarations,
+    // etc. Self-guards on the presence of typeParameters/typeArguments.
+    pushAngleBrackets(node);
 
     // Erased `!`: postfix non-null assertion and definite-assignment `!`.
     if (ts.isNonNullExpression(node)) {

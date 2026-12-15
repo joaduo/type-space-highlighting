@@ -126,11 +126,11 @@ highlight just the `!` token — it is erased at compile time.
   before a same-line comment), so `code; // note` keeps the comment clean.
 - Runtime `typeof x` (`TypeOfExpression`), `.d.ts`-specific
   handling (works automatically anyway).
-- Punctuation around types (`:`, `<`/`>` of assertions) stays at normal
-  colors. Erased *keywords* that introduce type space — `as`, `satisfies`,
-  `implements` — ARE tinted (added after visual QA; they merge with the
-  adjacent type expression into one region, e.g. `as User`). `extends`
-  stays clean because it binds a runtime value.
+- Type punctuation IS tinted so erasing the highlight leaves plain JS:
+  the `:`/`?`/`!` before annotations, `as`/`satisfies`/`implements`
+  keywords, and `<`/`>` of generic parameter/argument lists (added after
+  visual QA — they merge with adjacent type expressions). `extends` and
+  angle-bracket *assertions* stay clean (`extends` binds a runtime value).
 
 ### Range merging
 
