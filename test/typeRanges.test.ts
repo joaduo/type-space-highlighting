@@ -165,6 +165,38 @@ const u: User = fetchUser();`;
     expect(highlighted(src, "file.tsx")).toEqual(["User"]);
   });
 
+  it("excludes comments (and the space before them) inside declarations", () => {
+    const src = `export interface User {
+  nickname?: string; // optional member
+}`;
+    expect(highlighted(src)).toEqual([
+      `interface User {
+  nickname?: string;`,
+      `\n}`,
+    ]);
+  });
+
+  it("excludes block comments inside type expressions", () => {
+    const src = `type X = A /* mid */ | B;`;
+    expect(highlighted(src)).toEqual(["type X = A", " | B"]);
+  });
+
+  it("excludes JSDoc comments inside declarations", () => {
+    const src = `interface A {
+  /** doc */
+  x: number;
+}`;
+    const texts = highlighted(src);
+    expect(texts.some((t) => t.includes("/** doc */"))).toBe(false);
+    expect(texts[0]).toContain("interface A");
+  });
+
+  it("does not treat // inside regex literals as comments", () => {
+    const src = `const r = /[//]/g as any;
+const u: User = r;`;
+    expect(highlighted(src)).toEqual(["as any", "User"]);
+  });
+
   it("does not highlight null literals or keywords in value positions", () => {
     const src = `const x = null;
 const y = undefined;

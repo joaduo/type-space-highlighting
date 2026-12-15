@@ -122,7 +122,9 @@ highlight just the `!` token — it is erased at compile time.
   inside them).
 - `declare` modifiers on statements, `const enum`, ambient namespaces —
   partial coverage via their inner annotations only.
-- Runtime `typeof x` (`TypeOfExpression`), JSDoc types, `.d.ts`-specific
+- Comments are subtracted from highlight ranges (including the whitespace
+  before a same-line comment), so `code; // note` keeps the comment clean.
+- Runtime `typeof x` (`TypeOfExpression`), `.d.ts`-specific
   handling (works automatically anyway).
 - Punctuation around types (`:`, `<`/`>` of assertions) stays at normal
   colors. Erased *keywords* that introduce type space — `as`, `satisfies`,

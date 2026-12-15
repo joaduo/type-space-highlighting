@@ -204,7 +204,90 @@ export function computeTypeSpaceRanges(
   };
 
   sf.forEachChild(visit);
-  return mergeRanges(text, ranges);
+  const merged = mergeRanges(text, ranges);
+  return subtractRanges(merged, collectCommentRanges(sf));
+}
+
+const COMMENT_RE = /\/\/[^\n\r]*|\/\*[\s\S]*?\*\//g;
+
+/**
+ * Collect every comment range in the file. Comments are trivia, so they are
+ * found by scanning the leading-trivia region `[pos, getStart())` of every
+ * leaf token — regions the real parser already proved contain only
+ * whitespace and comments. This avoids the false positives a standalone
+ * scanner produces for `//` or `/*` inside regex literals, strings, or JSX
+ * text. `/** ... *\/` JSDoc nodes are AST nodes, not trivia, so they are
+ * collected explicitly.
+ *
+ * Each comment range is extended backwards over same-line spaces/tabs so
+ * the gap between code and comment (`code; // note`) stays unhighlighted.
+ */
+function collectCommentRanges(sf: ts.SourceFile): SourceRange[] {
+  const text = sf.text;
+  const comments: SourceRange[] = [];
+  const seen = new Set<number>();
+
+  const addComment = (start: number, end: number): void => {
+    while (start > 0 && (text[start - 1] === " " || text[start - 1] === "\t")) {
+      start--;
+    }
+    if (end > start && !seen.has(start)) {
+      seen.add(start);
+      comments.push({ start, end });
+    }
+  };
+
+  const scanTrivia = (from: number, to: number): void => {
+    if (to <= from) return;
+    const region = text.slice(from, to);
+    COMMENT_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = COMMENT_RE.exec(region)) !== null) {
+      addComment(from + m.index, from + m.index + m[0].length);
+    }
+  };
+
+  const walk = (children: readonly ts.Node[]): void => {
+    for (const child of children) {
+      if (child.kind === ts.SyntaxKind.JSDocComment) {
+        scanTrivia(child.pos, child.getStart(sf));
+        addComment(child.getStart(sf), child.end);
+        continue;
+      }
+      const kids = child.getChildren(sf);
+      if (kids.length === 0) {
+        scanTrivia(child.pos, child.getStart(sf));
+      } else {
+        walk(kids);
+      }
+    }
+  };
+  walk(sf.getChildren(sf));
+
+  return comments.sort((a, b) => a.start - b.start);
+}
+
+/** Subtract `cut` ranges from each range in `base` (both sorted, disjoint). */
+function subtractRanges(
+  base: SourceRange[],
+  cut: SourceRange[],
+): SourceRange[] {
+  if (cut.length === 0) return base;
+  const out: SourceRange[] = [];
+  for (const r of base) {
+    let cursor = r.start;
+    for (const c of cut) {
+      if (c.end <= cursor) continue;
+      if (c.start >= r.end) break;
+      if (c.start > cursor) {
+        out.push({ start: cursor, end: Math.min(c.start, r.end) });
+      }
+      cursor = Math.max(cursor, c.end);
+      if (cursor >= r.end) break;
+    }
+    if (cursor < r.end) out.push({ start: cursor, end: r.end });
+  }
+  return out.filter((r) => r.end > r.start);
 }
 
 /**
