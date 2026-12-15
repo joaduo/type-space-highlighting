@@ -76,7 +76,7 @@ describe("type-space highlighting", () => {
 
   it("highlights nested generic type expressions as one region", () => {
     const src = `declare const m: Map<string, User[]>;`;
-    expect(highlighted(src)).toEqual([": Map<string, User[]>"]);
+    expect(highlighted(src)).toEqual(["declare", ": Map<string, User[]>"]);
   });
 
   it("highlights conditional, mapped, indexed access and infer types", () => {
@@ -215,5 +215,48 @@ const u: User = r;`;
 const y = undefined;
 function f(): null { return null; }`;
     expect(highlighted(src)).toEqual([": null"]);
+  });
+
+  it("highlights erased modifiers but not runtime ones", () => {
+    const src = `class C {
+  private readonly name: string;
+  static count = 0;
+}
+declare const VERSION: string;`;
+    expect(highlighted(src)).toEqual([
+      "private readonly",
+      ": string",
+      "declare",
+      ": string",
+    ]);
+  });
+
+  it("highlights abstract and override while extends stays clean", () => {
+    const src = `abstract class Base {
+  abstract render(): void;
+}
+class Impl extends Base {
+  override render(): void {}
+}`;
+    expect(highlighted(src)).toEqual([
+      "abstract",
+      "abstract",
+      ": void",
+      "override",
+      ": void",
+    ]);
+  });
+
+  it("highlights modifiers on constructor parameter properties", () => {
+    const src = `class C {
+  constructor(private readonly id: string) {}
+}`;
+    expect(highlighted(src)).toEqual(["private readonly", ": string"]);
+  });
+
+  it("highlights declare on ambient function and module declarations", () => {
+    const src = `declare function load(): Promise<Data>;
+declare module "fs" {}`;
+    expect(highlighted(src)).toEqual(["declare", ": Promise<Data>", "declare"]);
   });
 });

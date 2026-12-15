@@ -147,7 +147,26 @@ const runtimeCheck = typeof user === "object"; // NOT highlighted (runtime)
 const snapshot: typeof user = user; // `typeof user` IS highlighted
 
 // ---------------------------------------------------------------------------
-// 7. Things that should stay CLEAN (runtime code)
+// 7. Erased modifiers — compile-time only, no JS emit
+// ---------------------------------------------------------------------------
+
+declare const VERSION: string; // `declare` + `: string` tint
+abstract class Shape {
+  abstract area(): number; // `abstract` x2 + `: number`
+}
+class Circle extends Shape {
+  //      ^^^^^^ runtime (constructor value) — stays clean
+  override area(): number {
+    return Math.PI;
+  }
+  constructor(private readonly radius: number) {
+    //          ^^^^^^^^^^^^^^^^ tint — `radius` itself stays clean
+    super();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 8. Things that should stay CLEAN (runtime code)
 // ---------------------------------------------------------------------------
 
 const plain = 42;

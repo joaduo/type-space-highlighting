@@ -30,6 +30,22 @@ const KEYWORD_TYPE_KINDS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.IntrinsicKeyword,
 ]);
 
+/**
+ * Modifier keywords erased at compile time — pure type-space syntax.
+ * Runtime modifiers (`static`, `async`, `export`, `default`, `accessor`)
+ * are deliberately excluded. `#private` fields are unaffected: they are
+ * PrivateIdentifier tokens, not the `private` keyword.
+ */
+const ERASED_MODIFIER_KINDS: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.PublicKeyword,
+  ts.SyntaxKind.PrivateKeyword,
+  ts.SyntaxKind.ProtectedKeyword,
+  ts.SyntaxKind.AbstractKeyword,
+  ts.SyntaxKind.ReadonlyKeyword,
+  ts.SyntaxKind.DeclareKeyword,
+  ts.SyntaxKind.OverrideKeyword,
+]);
+
 function scriptKindForFileName(fileName: string): ts.ScriptKind {
   const lower = fileName.toLowerCase();
   if (lower.endsWith(".tsx")) return ts.ScriptKind.TSX;
@@ -166,6 +182,17 @@ export function computeTypeSpaceRanges(
   };
 
   const visit = (node: ts.Node): void => {
+    // Compile-time-only modifiers (`public`, `declare`, `readonly`, ...).
+    // Runs before the early returns so e.g. `declare interface I {}`
+    // still highlights the `declare` keyword.
+    if (ts.canHaveModifiers(node)) {
+      for (const mod of ts.getModifiers(node) ?? []) {
+        if (ERASED_MODIFIER_KINDS.has(mod.kind)) {
+          push(mod.getStart(sf), mod.end);
+        }
+      }
+    }
+
     // Whole-declaration type-space regions.
     if (ts.isInterfaceDeclaration(node)) {
       pushStatement(node, keywordStart(node, ts.SyntaxKind.InterfaceKeyword));
