@@ -93,7 +93,9 @@ per-workspace in `.vscode/settings.json` — no global user settings needed.
 | `typescript.typeSpaceHighlight.enabled` | boolean | `true` | Master on/off switch |
 | `typescript.typeSpaceHighlight.background` | string | `""` | Background color as hex (`#rgb`, `#rrggbb`, `#rrggbbaa`). Empty = automatic per theme kind |
 | `typescript.typeSpaceHighlight.backgroundLight` | string | `""` | Optional override used only on light themes |
-| `typescript.typeSpaceHighlight.intensity` | number | `100` | Highlight strength, 0–100. Scales the tint's alpha — lower values blend more with the editor background |
+| `typescript.typeSpaceHighlight.intensity` | number | `100` | Highlight strength, 0–100. Scales the tint's alpha — lower values blend more with the editor background (0 = invisible) |
+| `typescript.typeSpaceHighlight.tint` | string | `""` | Optional hue tint (hex). Recolors the highlight toward that hue while keeping its subtlety. Black/gray/white = no tint |
+| `typescript.typeSpaceHighlight.camouflage` | number | `0` | Camouflage percentage (0–100): progressively fades type-space text and highlight toward the editor background, like frosted glass. `0` = normal highlight, `50` = half-faded, `100` = type space completely invisible |
 
 When no color is configured, a subtle default is picked automatically for
 dark and light themes. Example workspace override:

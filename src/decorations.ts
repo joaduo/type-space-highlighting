@@ -1,5 +1,11 @@
 import * as vscode from "vscode";
 import { computeTypeSpaceRanges } from "./typeRanges";
+import {
+  applyIntensity,
+  applyTint,
+  camouflageTextColor,
+  normalizeHex,
+} from "./colorUtils";
 
 export const SECTION = "typescript.typeSpaceHighlight";
 
@@ -10,21 +16,10 @@ const MAX_DOCUMENT_CHARS = 1_000_000;
 const AUTO_DARK = "#3d4160";
 const AUTO_LIGHT = "#e2e4f4";
 
-const HEX_RE = /^#?(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-
-function parseColor(input: string): vscode.Color | undefined {
-  const raw = input.trim();
-  if (!HEX_RE.test(raw)) return undefined;
-  const hex = raw.replace(/^#/, "");
-  const full =
-    hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
-  const n = (i: number) => parseInt(full.slice(i, i + 2), 16) / 255;
-  return new vscode.Color(n(0), n(2), n(4), full.length === 8 ? n(6) : 1);
-}
-
 function firstValidColor(...candidates: string[]): string | undefined {
   for (const c of candidates) {
-    if (c.trim() && parseColor(c)) return c.trim();
+    const n = normalizeHex(c);
+    if (n) return n;
   }
   return undefined;
 }
@@ -37,15 +32,18 @@ function isLightTheme(): boolean {
   );
 }
 
-/** Hex strings actually used, after settings + theme-kind resolution. */
-function colorStrings(): { dark: string; light: string } {
+/** Resolved hex colors + tint after settings + theme-kind resolution. */
+function resolveColors(): { dark: string; light: string; tint?: string } {
   const cfg = vscode.workspace.getConfiguration(SECTION);
   const custom = cfg.get<string>("background", "");
   const customLight = cfg.get<string>("backgroundLight", "");
-  return {
+  const tint = firstValidColor(cfg.get<string>("tint", ""));
+  const result: { dark: string; light: string; tint?: string } = {
     dark: firstValidColor(custom) ?? AUTO_DARK,
     light: firstValidColor(customLight, custom) ?? AUTO_LIGHT,
   };
+  if (tint) result.tint = tint;
+  return result;
 }
 
 /** Intensity percentage (0-100) clamped to a valid range. */
@@ -53,19 +51,6 @@ function intensityPercent(): number {
   const cfg = vscode.workspace.getConfiguration(SECTION);
   const v = cfg.get<number>("intensity", 100);
   return Math.min(100, Math.max(0, v));
-}
-
-/**
- * Scale a parsed color's alpha by the configured intensity and serialize it
- * back to `#rrggbbaa`, which `backgroundColor` accepts.
- */
-function withIntensity(color: vscode.Color, percent: number): string {
-  const a = Math.min(1, Math.max(0, color.alpha * (percent / 100)));
-  const h = (v: number) =>
-    Math.round(v * 255)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${h(color.red)}${h(color.green)}${h(color.blue)}${h(a)}`;
 }
 
 export function isHighlightableDocument(doc: vscode.TextDocument): boolean {
@@ -87,23 +72,44 @@ let types:
   | undefined;
 let typesKey = "";
 
-function ensureDecorationTypes(): {
+/** Camouflage percentage (0-100), clamped. 0 disables camouflage. */
+function camouflagePercent(): number {
+  const v = vscode.workspace
+    .getConfiguration(SECTION)
+    .get<number>("camouflage", 0);
+  return Math.min(100, Math.max(0, v));
+}
+
+function ensureDecorationTypes(isLight: boolean): {
   dark: vscode.TextEditorDecorationType;
   light: vscode.TextEditorDecorationType;
 } {
-  const { dark, light } = colorStrings();
-  const percent = intensityPercent();
-  const key = `${dark}|${light}|${percent}`;
+  const { dark, light: lightBase, tint } = resolveColors();
+  const camo = camouflagePercent();
+  // Camouflage fades BOTH the type-space text and the background tint
+  // toward the editor background: at 100% only the plain background
+  // remains visible.
+  const percent = (intensityPercent() * (100 - camo)) / 100;
+  const key = `${dark}|${lightBase}|${tint ?? ""}|${percent}|${camo}`;
   if (types && typesKey === key) return types;
   types?.dark.dispose();
   types?.light.dispose();
+  const toBg = (base: string) =>
+    applyIntensity(applyTint(base, tint), percent);
+  const camoOpts = (kind: "dark" | "light", bg: string) =>
+    camo > 0
+      ? {
+          color: camouflageTextColor(kind, camo),
+          backgroundColor: bg,
+        }
+      : { backgroundColor: bg };
   types = {
-    dark: vscode.window.createTextEditorDecorationType({
-      backgroundColor: withIntensity(parseColor(dark)!, percent),
-    }),
-    light: vscode.window.createTextEditorDecorationType({
-      backgroundColor: withIntensity(parseColor(light)!, percent),
-    }),
+    dark: vscode.window.createTextEditorDecorationType(
+      camoOpts("dark", toBg(dark)),
+    ),
+    light: vscode.window.createTextEditorDecorationType(
+      camoOpts("light", toBg(lightBase)),
+    ),
   };
   typesKey = key;
   return types;
@@ -117,8 +123,8 @@ export function resetDecorationTypes(): void {
 }
 
 export function applyToEditor(editor: vscode.TextEditor): void {
-  const t = ensureDecorationTypes();
   const light = isLightTheme();
+  const t = ensureDecorationTypes(light);
   const active = light ? t.light : t.dark;
   const inactive = light ? t.dark : t.light;
 
@@ -139,8 +145,11 @@ export function applyToEditor(editor: vscode.TextEditor): void {
   }
 
   // Always clear the inactive type so theme switches leave no stale tint.
+  // In camouflage mode both slots hold the same decoration type — set once.
   editor.setDecorations(active, ranges);
-  editor.setDecorations(inactive, []);
+  if (inactive !== active) {
+    editor.setDecorations(inactive, []);
+  }
 }
 
 export function refreshAll(): void {

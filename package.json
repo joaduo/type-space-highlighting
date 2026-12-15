@@ -42,6 +42,18 @@
           "minimum": 0,
           "maximum": 100,
           "description": "Highlight intensity as a percentage (0-100). Scales the background color's alpha so the tint blends with the editor background. 0 = invisible, 100 = full color."
+        },
+        "typescript.typeSpaceHighlight.tint": {
+          "type": "string",
+          "default": "",
+          "description": "Optional color tint (hex) applied to the highlight hue while preserving its subtlety. Achromatic colors (black/gray/white) mean no tint."
+        },
+        "typescript.typeSpaceHighlight.camouflage": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Camouflage percentage (0-100): progressively fades type-space text and highlight toward the editor background, like frosted glass. 0 = normal highlight, 50 = half-faded, 100 = type space completely invisible (plain background only)."
         }
       }
     }
