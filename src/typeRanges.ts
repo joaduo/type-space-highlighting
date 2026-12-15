@@ -92,6 +92,16 @@ export function computeTypeSpaceRanges(
     return node.getStart(sf);
   };
 
+  /** Highlight a keyword token child (e.g. `as`, `implements`). */
+  const pushKeyword = (node: ts.Node, kind: ts.SyntaxKind): void => {
+    for (const child of node.getChildren(sf)) {
+      if (child.kind === kind) {
+        push(child.getStart(sf), child.end);
+        return;
+      }
+    }
+  };
+
   const visit = (node: ts.Node): void => {
     // Whole-declaration type-space regions.
     if (ts.isInterfaceDeclaration(node)) {
@@ -146,6 +156,21 @@ export function computeTypeSpaceRanges(
         }
         return;
       }
+    }
+
+    // Erased keywords that introduce type space: `as`/`satisfies` casts and
+    // the `implements` heritage keyword (`extends` stays clean — it binds a
+    // runtime value). Adjacent type nodes merge with these via the
+    // whitespace-gap rule, producing e.g. a single `as User` region.
+    if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) {
+      pushKeyword(node, ts.SyntaxKind.ImplementsKeyword);
+    } else if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+      pushKeyword(
+        node,
+        ts.isAsExpression(node)
+          ? ts.SyntaxKind.AsKeyword
+          : ts.SyntaxKind.SatisfiesKeyword,
+      );
     }
 
     // Every TypeNode kind (references, unions, conditionals, mapped types,

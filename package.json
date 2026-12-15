@@ -35,6 +35,13 @@
           "type": "string",
           "default": "",
           "description": "Optional background color override for light themes. Empty = use 'background' or the automatic light default."
+        },
+        "typescript.typeSpaceHighlight.intensity": {
+          "type": "number",
+          "default": 100,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Highlight intensity as a percentage (0-100). Scales the background color's alpha so the tint blends with the editor background. 0 = invisible, 100 = full color."
         }
       }
     }

@@ -124,9 +124,11 @@ highlight just the `!` token — it is erased at compile time.
   partial coverage via their inner annotations only.
 - Runtime `typeof x` (`TypeOfExpression`), JSDoc types, `.d.ts`-specific
   handling (works automatically anyway).
-- Punctuation/keywords around types: `:`, `as`, `extends`, `implements`,
-  `<`/`>` of assertions stay at normal colors — only type *expressions*
-  (plus whole interface/type-alias/type-only-import statements) are tinted.
+- Punctuation around types (`:`, `<`/`>` of assertions) stays at normal
+  colors. Erased *keywords* that introduce type space — `as`, `satisfies`,
+  `implements` — ARE tinted (added after visual QA; they merge with the
+  adjacent type expression into one region, e.g. `as User`). `extends`
+  stays clean because it binds a runtime value.
 
 ### Range merging
 

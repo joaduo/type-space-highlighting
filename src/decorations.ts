@@ -48,6 +48,26 @@ function colorStrings(): { dark: string; light: string } {
   };
 }
 
+/** Intensity percentage (0-100) clamped to a valid range. */
+function intensityPercent(): number {
+  const cfg = vscode.workspace.getConfiguration(SECTION);
+  const v = cfg.get<number>("intensity", 100);
+  return Math.min(100, Math.max(0, v));
+}
+
+/**
+ * Scale a parsed color's alpha by the configured intensity and serialize it
+ * back to `#rrggbbaa`, which `backgroundColor` accepts.
+ */
+function withIntensity(color: vscode.Color, percent: number): string {
+  const a = Math.min(1, Math.max(0, color.alpha * (percent / 100)));
+  const h = (v: number) =>
+    Math.round(v * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${h(color.red)}${h(color.green)}${h(color.blue)}${h(a)}`;
+}
+
 export function isHighlightableDocument(doc: vscode.TextDocument): boolean {
   const lang =
     doc.languageId === "typescript" || doc.languageId === "typescriptreact";
@@ -72,16 +92,17 @@ function ensureDecorationTypes(): {
   light: vscode.TextEditorDecorationType;
 } {
   const { dark, light } = colorStrings();
-  const key = `${dark}|${light}`;
+  const percent = intensityPercent();
+  const key = `${dark}|${light}|${percent}`;
   if (types && typesKey === key) return types;
   types?.dark.dispose();
   types?.light.dispose();
   types = {
     dark: vscode.window.createTextEditorDecorationType({
-      backgroundColor: dark,
+      backgroundColor: withIntensity(parseColor(dark)!, percent),
     }),
     light: vscode.window.createTextEditorDecorationType({
-      backgroundColor: light,
+      backgroundColor: withIntensity(parseColor(light)!, percent),
     }),
   };
   typesKey = key;

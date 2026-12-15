@@ -78,16 +78,24 @@ type M = { [K in keyof T]: T[K] };`;
     expect(highlighted(src)).toEqual([
       "object",
       "(keyof typeof o)[]",
-      "readonly string[]",
+      "as readonly string[]",
     ]);
   });
 
-  it("highlights as/satisfies/assertion type operands only", () => {
+  it("highlights as/satisfies keywords merged with their type operand", () => {
     const src = `const a = x as User;
 const b = y satisfies Config;
 const c = z!;
-let d!: number;`;
-    expect(highlighted(src)).toEqual(["User", "Config", "!", "!", "number"]);
+let d!: number;
+const e = y as const;`;
+    expect(highlighted(src)).toEqual([
+      "as User",
+      "satisfies Config",
+      "!",
+      "!",
+      "number",
+      "as const",
+    ]);
   });
 
   it("highlights type-only imports and exports", () => {
@@ -117,7 +125,10 @@ const u: typeof obj = obj;`;
 
   it("highlights implements types but keeps class extends value runtime", () => {
     const src = `class D extends Base<string> implements Iface<number>, Other {}`;
-    expect(highlighted(src)).toEqual(["string", "Iface<number>, Other"]);
+    expect(highlighted(src)).toEqual([
+      "string",
+      "implements Iface<number>, Other",
+    ]);
   });
 
   it("highlights class member type annotations but not the class itself", () => {

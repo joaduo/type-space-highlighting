@@ -93,13 +93,15 @@ per-workspace in `.vscode/settings.json` — no global user settings needed.
 | `typescript.typeSpaceHighlight.enabled` | boolean | `true` | Master on/off switch |
 | `typescript.typeSpaceHighlight.background` | string | `""` | Background color as hex (`#rgb`, `#rrggbb`, `#rrggbbaa`). Empty = automatic per theme kind |
 | `typescript.typeSpaceHighlight.backgroundLight` | string | `""` | Optional override used only on light themes |
+| `typescript.typeSpaceHighlight.intensity` | number | `100` | Highlight strength, 0–100. Scales the tint's alpha — lower values blend more with the editor background |
 
 When no color is configured, a subtle default is picked automatically for
 dark and light themes. Example workspace override:
 
 ```json
 {
-  "typescript.typeSpaceHighlight.background": "#3d4160"
+  "typescript.typeSpaceHighlight.background": "#3d4160",
+  "typescript.typeSpaceHighlight.intensity": 30
 }
 ```
 
@@ -136,6 +138,12 @@ test/
 3. Ranges are merged (overlaps and `,`-separated type arguments collapse
    into contiguous spans) and applied as background decorations to every
    visible `.ts`/`.tsx` editor.
+
+## Publishing
+
+See [docs/publishing.md](docs/publishing.md) for the full runbook:
+Open VSX (Devin Desktop / Windsurf / Cursor), VS Marketplace (VS Code),
+metadata checklist, and CI/CD options.
 
 ## Known limitations (v1)
 
