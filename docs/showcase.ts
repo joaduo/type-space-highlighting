@@ -103,8 +103,9 @@ class Animal {
   }
 }
 
+//                       VVV type space
 class Dog extends Animal implements Pet {
-  //        ^^^^^^^ runtime (constructor value)   ^^^ type space
+  //      ^^^^^^^ runtime (constructor value)
   breed: string = "mixed";
   private age?: number; // optional property
 
