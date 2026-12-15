@@ -152,4 +152,4 @@ test/
 
 ## Screenshot
 
-<!-- TODO: add a screenshot showing the highlight in action -->
+![Type-space background highlighting in action](media/screenshot.png)
