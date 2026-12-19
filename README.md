@@ -9,7 +9,7 @@ executable code at a glance, without recoloring keywords or identifiers.
 
 ```ts
 function createUser(data: UserData): User {
-//                 ^^^^^^^^        ^^^^      ^^^^   <- tinted background
+//                        ^^^^^^^^   ^^^^   <- tinted background
   const user: User = new User(data);
 //            ^^^^                        <- tinted; the rest stays clean
   return user;
