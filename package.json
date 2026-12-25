@@ -3,8 +3,12 @@
   "displayName": "TypeScript Type Space Highlight",
   "description": "Subtle background highlighting for TypeScript type-space regions (types, interfaces, annotations) so compile-time-only code is visually distinct from executable JavaScript.",
   "version": "0.0.1",
-  "publisher": "local-learning",
+  "publisher": "joaduo",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/joaduo/type-space-highlighting.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
