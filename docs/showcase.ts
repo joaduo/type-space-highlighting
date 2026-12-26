@@ -117,6 +117,8 @@ class Dog extends Animal implements Pet {
   speak(volume: number): string {
     return `${this.name} says woof`;
   }
+
+  sit?(command: string): void {} // optional method — only the annotations tint
 }
 
 interface Pet {

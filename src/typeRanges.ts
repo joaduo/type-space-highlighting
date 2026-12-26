@@ -123,6 +123,10 @@ export function computeTypeSpaceRanges(
    * slot (annotations, return types, `as`/`satisfies` operands have no
    * colon), the range is extended left over the `:`, `?` and `!` tokens so
    * `x?: T` highlights as `?: T` — deleting the tint leaves plain JS.
+   * Only the trailing run of such tokens counts: children arrive in
+   * source order, so the first match after a non-matching child is the
+   * run's start. This keeps e.g. the `?` of an optional method
+   * (`m?(x: T): void`) from being pulled into the return type's range.
    */
   const typeNodeStart = (node: ts.Node): number => {
     const nodeStart = node.getStart(sf);
@@ -131,17 +135,20 @@ export function computeTypeSpaceRanges(
       return nodeStart;
     }
     let start = nodeStart;
+    let runStart = -1;
     for (const child of parent.getChildren(sf)) {
       if (child.end > nodeStart) break;
-      if (
+      const isIntroducer =
         child.kind === ts.SyntaxKind.ColonToken ||
         child.kind === ts.SyntaxKind.QuestionToken ||
-        child.kind === ts.SyntaxKind.ExclamationToken
-      ) {
-        const s = child.getStart(sf);
-        if (s < start) start = s;
+        child.kind === ts.SyntaxKind.ExclamationToken;
+      if (!isIntroducer) {
+        runStart = -1;
+      } else if (runStart < 0) {
+        runStart = child.getStart(sf);
       }
     }
+    if (runStart >= 0) start = runStart;
     return start;
   };
 

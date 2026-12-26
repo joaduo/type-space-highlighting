@@ -259,4 +259,42 @@ class Impl extends Base {
 declare module "fs" {}`;
     expect(highlighted(src)).toEqual(["declare", ": Promise<Data>", "declare"]);
   });
+
+  it("does not extend optional method signatures over the parameter list", () => {
+    const src = `class C {
+  greet?(msg: string): void {}
+}`;
+    expect(highlighted(src)).toEqual([": string", ": void"]);
+  });
+
+  it("keeps generic brackets on optional generic methods", () => {
+    const src = `class C {
+  m?<T>(x: T): void {}
+}`;
+    expect(highlighted(src)).toEqual(["<T>", ": T", ": void"]);
+  });
+
+  it("handles optional method signatures and abstract/async variants", () => {
+    expect(highlighted(`class C { m?(x: string): void; }`)).toEqual([
+      ": string",
+      ": void",
+    ]);
+    expect(
+      highlighted(`abstract class C { abstract m?(x: number): void; }`),
+    ).toEqual(["abstract", "abstract", ": number", ": void"]);
+    expect(
+      highlighted(`class C { async m?(x: string): Promise<void> {} }`),
+    ).toEqual([": string", ": Promise<void>"]);
+  });
+
+  it("keeps introducer punctuation on optional parameters and arrows", () => {
+    expect(highlighted(`function f(a?: string): void {}`)).toEqual([
+      "?: string",
+      ": void",
+    ]);
+    expect(highlighted(`const f = (a?: string): void => {};`)).toEqual([
+      "?: string",
+      ": void",
+    ]);
+  });
 });
