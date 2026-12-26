@@ -6,6 +6,9 @@
 scripts/release.sh vX.Y.Z
 ```
 
+Run `scripts/release.sh --help` for a full description of what it does
+and its requirements.
+
 The script bumps `version` in `package.json` + lockfile, commits, tags
 `vX.Y.Z`, pushes to the GitHub remote, and creates a GitHub Release —
 which triggers `.github/workflows/publish.yaml` to publish to the VS

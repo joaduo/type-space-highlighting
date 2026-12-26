@@ -7,14 +7,59 @@
 # which publishes to the VS Marketplace (OIDC trusted publishing) and to
 # Open VSX when the OVSX_PAT repo secret is set.
 #
-# Usage: scripts/release.sh v0.1.0
+# Usage: scripts/release.sh vX.Y.Z
+#        scripts/release.sh --help
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "error: $*" >&2; exit 1; }
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/release.sh <version>
+
+Cut a release for the TypeScript Type Space Highlight extension:
+
+  scripts/release.sh v0.1.0
+
+What it does, in order:
+  1. Validates the version (semver, vX.Y.Z) and preconditions
+     (clean tracked tree, git/npm/gh available, gh authenticated,
+      github.com remote, tag not already used).
+  2. Sets "version" in package.json and package-lock.json.
+  3. Commits the bump, creates an annotated tag vX.Y.Z, and pushes
+     both to the GitHub remote.
+  4. Creates a GitHub Release with auto-generated notes
+     (--generate-notes), which triggers .github/workflows/publish.yaml
+     to publish to the VS Marketplace (OIDC trusted publishing) and to
+     Open VSX when the OVSX_PAT repo secret is set.
+
+Requirements:
+  - Clean working tree for tracked files (untracked files are fine)
+  - git, npm, and an authenticated GitHub CLI (gh auth login)
+  - A github.com remote and a tag that does not exist yet
+
+Release notes are generated automatically by GitHub from the commits
+since the previous tag. To write custom notes, edit the release on
+GitHub afterwards, or pass --notes/--notes-file to `gh release create`
+in this script.
+
+Examples:
+  scripts/release.sh v0.1.0
+  scripts/release.sh --help
+EOF
+}
+
+case "${1:-}" in
+  -h|--help|help) usage; exit 0 ;;
+esac
+
 VERSION="${1:-}"
-[ -n "$VERSION" ] || die "usage: scripts/release.sh vX.Y.Z"
+if [ -z "$VERSION" ]; then
+  usage >&2
+  die "missing version — expected vX.Y.Z"
+fi
+[ "$#" -le 1 ] || die "unexpected argument: $2"
 
 SEMVER="${VERSION#v}"
 [[ "$SEMVER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] \
