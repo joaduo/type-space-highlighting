@@ -118,7 +118,7 @@ class Dog extends Animal implements Pet {
     return `${this.name} says woof`;
   }
 
-  sit?(command: string): void {} // optional method — only the annotations tint
+  sit?(command: string): void {} // optional method — `?` and annotations tint
 }
 
 interface Pet {

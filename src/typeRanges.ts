@@ -301,6 +301,13 @@ export function computeTypeSpaceRanges(
       const t = node.exclamationToken;
       push(t.getStart(sf), t.end);
     }
+    // Optional-method `?`: erased at compile time like the `?` in `x?: T`,
+    // but it sits before the parameter list so the type-introducer run in
+    // `typeNodeStart` can't reach it — tint the token itself.
+    if (ts.isMethodDeclaration(node) && node.questionToken) {
+      const t = node.questionToken;
+      push(t.getStart(sf), t.end);
+    }
 
     node.forEachChild(visit);
   };

@@ -66,8 +66,8 @@ dark and light themes. Example workspace override:
   - index signatures: `[key: string]: number`
 - Type annotations and return types — the introducing `:`, `?` and `!`
   are part of the tinted region: `x: T` → `: T`, `x?: T` → `?: T`,
-  `x!: T` → `!: T` (on optional methods like `m?(): T` the `?` sits
-  before the parameter list, so it stays clean — only `: T` tints)
+  `x!: T` → `!: T`; optional methods tint the `?` on its own since it
+  sits before the parameter list (`m?(x: T): U` → `?`, `: T`, `: U`)
 - Generic parameter/argument lists, brackets included:
   `<T extends Foo = Bar>` on declarations and `foo<User>()`,
   `new Box<T>()`, `class C<T>`

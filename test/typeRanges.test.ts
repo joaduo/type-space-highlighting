@@ -264,27 +264,28 @@ declare module "fs" {}`;
     const src = `class C {
   greet?(msg: string): void {}
 }`;
-    expect(highlighted(src)).toEqual([": string", ": void"]);
+    expect(highlighted(src)).toEqual(["?", ": string", ": void"]);
   });
 
   it("keeps generic brackets on optional generic methods", () => {
     const src = `class C {
   m?<T>(x: T): void {}
 }`;
-    expect(highlighted(src)).toEqual(["<T>", ": T", ": void"]);
+    expect(highlighted(src)).toEqual(["?<T>", ": T", ": void"]);
   });
 
   it("handles optional method signatures and abstract/async variants", () => {
     expect(highlighted(`class C { m?(x: string): void; }`)).toEqual([
+      "?",
       ": string",
       ": void",
     ]);
     expect(
       highlighted(`abstract class C { abstract m?(x: number): void; }`),
-    ).toEqual(["abstract", "abstract", ": number", ": void"]);
+    ).toEqual(["abstract", "abstract", "?", ": number", ": void"]);
     expect(
       highlighted(`class C { async m?(x: string): Promise<void> {} }`),
-    ).toEqual([": string", ": Promise<void>"]);
+    ).toEqual(["?", ": string", ": Promise<void>"]);
   });
 
   it("keeps introducer punctuation on optional parameters and arrows", () => {
