@@ -9,79 +9,21 @@ executable code at a glance, without recoloring keywords or identifiers.
 
 ```ts
 function createUser(data: UserData): User {
-//                        ^^^^^^^^   ^^^^   <- tinted background
+//                      ^^^^^^^^^^ ^^^^^^   <- tinted background
   const user: User = new User(data);
-//            ^^^^                        <- tinted; the rest stays clean
+//          ^^^^^^                        <- tinted; the rest stays clean
   return user;
 }
 ```
 
-The highlighting follows real TypeScript AST boundaries — it covers type
-expressions, never whole lines or enclosing declarations.
+The highlighting follows real TypeScript AST boundaries — it covers
+type-space regions (type expressions plus the erased syntax that
+introduces them), never arbitrary whole lines. Fully type-only
+declarations are tinted end to end.
 
-## What gets highlighted
+## Screenshot
 
-- Entire `interface` and `type` alias declarations (including `export`
-  handling — the `export` keyword itself stays clean)
-- Type annotations: variables (`const user: User`), parameters
-  (`data: UserData`), return types (`): User`), properties
-- Generic type parameters and constraints (`<T extends Foo = Bar>`)
-- Nested type expressions: `Map<string, User[]>`, unions, tuples,
-  conditional types, mapped types, indexed access, `infer`
-- Type operators: `keyof`, `typeof` in type position, `readonly`, `unique`
-- Keyword types: `string`, `number`, `boolean`, `any`, `void`, ...
-- Type assertions: `as User`, `satisfies User`, `<User>expr`, `x!`
-- Type-only imports/exports: `import type { A }`, `export type { A }`,
-  and inline specifiers (`import { type A, b }`)
-- `implements` types and type arguments on `extends` heritage clauses
-- Index signatures and definite-assignment `!`
-
-Runtime code stays untouched: `class`/`enum`/`function` declarations,
-`new User(data)`, `return user`, runtime `typeof x`, `null` literals.
-
-## Requirements
-
-- VS Code `^1.85.0` or a compatible fork (developed and tested on
-  Devin Desktop / Windsurf).
-- Works on `.ts` and `.tsx` files (`.mts`/`.cts` are not handled yet).
-
-## Installation
-
-### From the packaged `.vsix`
-
-```sh
-npm install
-npm run package        # produces typescript-type-space-highlight-<version>.vsix
-```
-
-Then install it in the editor:
-
-```sh
-# Devin Desktop (this IDE)
-devin-desktop --install-extension typescript-type-space-highlight-0.0.1.vsix
-
-# Regular VS Code
-code --install-extension typescript-type-space-highlight-0.0.1.vsix
-```
-
-Or use the GUI: **Extensions** view → `...` menu → **Install from VSIX** →
-pick the `.vsix` file. Reload the window afterwards
-(`Cmd/Ctrl+Shift+P` → **Developer: Reload Window**) if it does not
-activate immediately.
-
-### Development mode
-
-```sh
-npm install
-npm run watch          # esbuild watch -> dist/extension.js
-```
-
-Open this folder in the editor and press **F5** (uses
-`.vscode/launch.json`), or launch an Extension Development Host directly:
-
-```sh
-devin-desktop --extensionDevelopmentPath=/path/to/typescript-vs-extension /path/to/a/test-folder
-```
+![Type-space background highlighting in action](media/screenshot.png)
 
 ## Configuration
 
@@ -111,6 +53,105 @@ dark and light themes. Example workspace override:
 }
 ```
 
+## What gets highlighted
+
+- Whole type-only declarations, minus the trailing `;`:
+  - `interface` and `type` alias declarations — `export`/`default`
+    modifiers stay clean, the declaration keyword onward is tinted
+  - type-only imports/exports — `import type { A }`, `import type B`,
+    `export type { A }`, `export type * as ns`, `import type A = ...`
+    are tinted end to end, keywords and module specifier included
+  - inline `type` specifiers in mixed statements:
+    `import { type A, b }` → only `type A`
+  - index signatures: `[key: string]: number`
+- Type annotations and return types — the introducing `:`, `?` and `!`
+  are part of the tinted region: `x: T` → `: T`, `x?: T` → `?: T`,
+  `x!: T` → `!: T`
+- Generic parameter/argument lists, brackets included:
+  `<T extends Foo = Bar>` on declarations and `foo<User>()`,
+  `new Box<T>()`, `class C<T>`
+- Nested type expressions: `Map<string, User[]>`, unions, tuples,
+  conditional types, mapped types, indexed access, `infer`, template
+  literal types, `import(...)` types, type predicates (`x is T`)
+- Type operators in type position: `keyof`, `typeof`, `readonly`,
+  `unique`; keyword types `string`, `number`, `any`, `void`, ...
+- Type assertions: `as T` and `satisfies T` tint keyword + type together,
+  `<T>expr` tints only `T`, and postfix non-null `!` tints just the `!`
+- Heritage clauses: `implements I` is tinted entirely (keyword + types);
+  on `extends` the base expression stays clean but its type arguments
+  tint — `class D extends Base<T>` → `<T>`
+- Erased modifiers that produce no JS emit: `declare`, `abstract`,
+  `override`, `public`/`private`/`protected`/`readonly` — including
+  constructor parameter properties (`constructor(private id: string)`)
+- Comments inside highlighted regions are never tinted
+
+Runtime code stays untouched: the runtime parts of `class`/`enum`/
+`function` declarations, `new User(data)`, `return user`, the `extends`
+base expression, runtime `typeof x`, `null` literals, and runtime
+modifiers (`static`, `async`, `export`, `default`).
+
+## Requirements
+
+- VS Code `^1.85.0` or a compatible fork (developed and tested on
+  Devin Desktop / Windsurf).
+- Works on `.ts`, `.tsx` and `.d.ts` files (language ids
+  `typescript`/`typescriptreact`), including untitled or extensionless
+  TypeScript documents. `.mts`/`.cts`/`.js`/`.jsx` are not handled yet.
+
+## Installation
+
+### From the packaged `.vsix`
+
+```sh
+npm install
+npm run package        # produces typescript-type-space-highlight-<version>.vsix
+```
+
+Then install it in the editor:
+
+```sh
+# Devin Desktop
+devin-desktop --install-extension typescript-type-space-highlight-0.0.1.vsix
+
+# Regular VS Code
+code --install-extension typescript-type-space-highlight-0.0.1.vsix
+```
+
+Or use the GUI: **Extensions** view → `...` menu → **Install from VSIX** →
+pick the `.vsix` file. Reload the window afterwards
+(`Cmd/Ctrl+Shift+P` → **Developer: Reload Window**) if it does not
+activate immediately.
+
+### Development mode
+
+```sh
+npm install
+npm run watch          # esbuild watch -> dist/extension.js
+```
+
+Open this folder in the editor and press **F5** (uses
+`.vscode/launch.json`), or launch an Extension Development Host directly:
+
+```sh
+devin-desktop --extensionDevelopmentPath=/path/to/typescript-vs-extension /path/to/a/test-folder
+```
+
+### Camouflage mode
+
+With `camouflage` > 0 the flat background is replaced by per-token
+coloring: every token inside a type-space region is painted with its
+category's base color at `(100 − camouflage)%` alpha, so the colors
+dissolve toward the editor background — frosted glass. The background
+tint fades by the camouflage percentage as well, so `100` leaves only
+the plain editor background.
+
+Token categories: `type` (identifiers like `User`, `T`, `Map`),
+`keyword` (`string`, `as`, `keyof`, `interface`, ...), `punctuation`
+(`:`, `?`, `<`, `>`, `,`, `|`, ...), and `literal` (`"str"`, `42`, ...).
+Each category's base color comes from its `camouflage*Color` setting;
+empty means a theme-aware default approximating the Dark+/Light+
+syntax palettes.
+
 ## Scripts
 
 | Command | What it does |
@@ -127,43 +168,42 @@ dark and light themes. Example workspace override:
 src/
 ├── typeRanges.ts    # Pure AST → source ranges (TypeScript compiler API).
 │                    # No vscode imports — fully unit-testable.
+├── camoTokens.ts    # Splits type-space blocks into camouflage-category
+│                    # tokens (type / keyword / punctuation / literal).
+├── colorUtils.ts    # Hex color math: normalize, tint, intensity, alpha.
 ├── decorations.ts   # TextEditorDecorationType management, settings,
-│                    # range merging → vscode.Range conversion.
+│                    # range → vscode.Range conversion.
 └── extension.ts     # Activation, debounced event wiring.
 test/
-└── typeRanges.test.ts
+├── typeRanges.test.ts
+├── camoTokens.test.ts
+└── colorUtils.test.ts
 ```
 
 ## How it works
 
-1. On every debounced document change (~150 ms), the active TypeScript
+1. On every debounced document change (~150 ms), each visible TypeScript
    document's text is parsed with `ts.createSourceFile` — a single-file
    syntax parse, no project-wide language service.
 2. The AST is walked once; nodes that represent compile-time type
-   expressions produce half-open source ranges.
-3. Ranges are merged (overlaps and `,`-separated type arguments collapse
-   into contiguous spans) and applied as background decorations to every
-   visible `.ts`/`.tsx` editor.
-
-## Publishing
-
-See [docs/publishing.md](docs/publishing.md) for the full runbook:
-Open VSX (Devin Desktop / Windsurf / Cursor), VS Marketplace (VS Code),
-metadata checklist, and CI/CD options.
+   space (type nodes, erased modifiers, type-only statements, ...)
+   produce half-open source ranges, and comment ranges are subtracted
+   afterwards so comments never get tinted.
+3. Ranges are merged — overlaps and gaps containing only whitespace or
+   commas collapse into contiguous spans (which is why `as User` or
+   `implements I, J` read as single regions) — and applied as
+   background decorations to every visible `.ts`/`.tsx` editor. With
+   `camouflage` > 0, per-token foreground colors are applied instead.
 
 ## Known limitations (v1)
 
 - Syntax-only analysis — no cross-file semantic information (by design;
   keeps it fast and self-contained).
-- `.mts`/`.cts`/`.js` files are not highlighted.
-- Ambient `declare` blocks are only covered through their inner type
-  annotations; `const enum` and namespaces get partial coverage.
-- Punctuation around types (`:`, `as`, `extends`) is intentionally not
-  tinted — only type expressions (and whole interface/type-alias/type-only
-  statements) are.
+- `.mts`/`.cts`/`.js`/`.jsx` files are not highlighted, and documents
+  larger than ~1 MB are skipped.
+- Ambient `declare` blocks are covered only through the `declare`
+  keyword and their inner type annotations; `enum` and `namespace`
+  bodies are not highlighted as units (`const enum` gets no coverage
+  unless `declare`d).
 - In `.tsx` files, angle-bracket assertions (`<T>expr`) are parsed as JSX —
   an inherent TypeScript limitation, not specific to this extension.
-
-## Screenshot
-
-![Type-space background highlighting in action](media/screenshot.png)

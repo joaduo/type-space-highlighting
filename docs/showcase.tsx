@@ -34,7 +34,7 @@ function Button<T extends { id: string }>({
 
 // Hook-style function with typed return
 function useCounter(initial: number = 0): [number, (step?: number) => void] {
-  //                        ^^^^^^          ^^^^^^^^^^^^^^^^^^^^^^^
+  //                       ^^^^^^^^     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   let count = initial;
   const increment = (step: number = 1): void => {
     count += step;

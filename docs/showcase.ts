@@ -103,7 +103,7 @@ class Animal {
   }
 }
 
-//                       VVV type space
+//                       ^^^^^^^^^^^^^^ type space
 class Dog extends Animal implements Pet {
   //      ^^^^^^^ runtime (constructor value)
   breed: string = "mixed";
@@ -155,12 +155,12 @@ abstract class Shape {
   abstract area(): number; // `abstract` x2 + `: number`
 }
 class Circle extends Shape {
-  //      ^^^^^^ runtime (constructor value) — stays clean
+  //         ^^^^^^^ runtime (constructor value) — stays clean
   override area(): number {
     return Math.PI;
   }
   constructor(private readonly radius: number) {
-    //          ^^^^^^^^^^^^^^^^ tint — `radius` itself stays clean
+    //        ^^^^^^^^^^^^^^^^       ^^^^^^^^ tint — `radius` itself stays clean
     super();
   }
 }
@@ -171,11 +171,11 @@ class Circle extends Shape {
 
 const plain = 42;
 function add(a: number, b: number): number {
-  //            ^^^^^^     ^^^^^^   ^^^^^^  <- only these tint
+  //          ^^^^^^^^   ^^^^^^^^ ^^^^^^^^  <- only these tint
   return a + b;
 }
 enum Direction {
   Up,
   Down,
 } // enums are runtime — not highlighted as a block
-const arrow = (x: number) => x * 2; // only `number` tints
+const arrow = (x: number) => x * 2; // only `: number` tints
