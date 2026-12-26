@@ -2,7 +2,7 @@
   "name": "typescript-type-space-highlight",
   "displayName": "TypeScript Type Space Highlight",
   "description": "Subtle background highlighting for TypeScript type-space regions (types, interfaces, annotations) so compile-time-only code is visually distinct from executable JavaScript.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "publisher": "joaduo",
   "license": "MIT",
   "repository": {
