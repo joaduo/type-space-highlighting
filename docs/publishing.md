@@ -23,7 +23,7 @@ The same `.vsix` file is published to both. Keep the extension ID
 Before the first publish:
 
 - [ ] **Public repository** on GitHub (or GitLab).
-- [ ] `package.json` → `repository` field pointing at it. This is required
+- [x] `package.json` → `repository` field pointing at it. This is required
       anyway: `vsce package` currently **fails** because `README.md`
       references `media/screenshot.png` and vsce cannot resolve image URLs
       without a repository URL.
@@ -87,13 +87,34 @@ vsce publish                       # packages + uploads in one step
 ### Option B — Federated identity / GitHub Actions (recommended going forward)
 
 Marketplace **Trusted Publishing** supports GitHub Actions via OIDC — no
-stored secrets:
+stored secrets. `.github/workflows/publish.yaml` publishes on every GitHub
+Release (or manually via *Actions → Publish extension → Run workflow*):
 
 ```sh
-npx @vscode/vsce publish --oidc
+npx vsce publish --oidc --no-dependencies
 ```
 
-run inside a GitHub Actions workflow on release.
+requires `@vscode/vsce` 4.x and Node.js 22+.
+
+One-time setup — on the [Marketplace publisher management
+page](https://marketplace.visualstudio.com/manage), open the publisher and
+select **Trusted Publishing → Create**:
+
+| Field | Value |
+|---|---|
+| Policy name | any, e.g. `Publish extension` |
+| Repository owner | `joaduo` |
+| Repository | `type-space-highlighting` |
+| Workflow | `publish.yaml` |
+| Environment | `production` |
+
+The **Environment** must match the job's `environment:` in the workflow so
+the OIDC token carries that claim. The publisher (`joaduo`) must already
+exist — create it on the manage page first if it doesn't.
+
+> Note: if the repo is **private**, run the workflow once within 48 hours
+> of creating the policy — the first successful token exchange permanently
+> activates it.
 
 ## 4. CI/CD (recommended once the repo is public)
 
@@ -121,7 +142,7 @@ Secrets needed: `VSCE_PAT` (Marketplace) and `OVSX_PAT` (Open VSX).
 
 ## Current blockers / TODO before publishing
 
-- [ ] GitHub repo URL → add `repository` to `package.json` (unblocks
+- [x] GitHub repo URL → add `repository` to `package.json` (unblocks
       `vsce package` with the README screenshot).
 - [ ] Decide final `name` and `publisher`.
 - [ ] Optional icon.
