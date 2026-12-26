@@ -116,18 +116,21 @@ exist — create it on the manage page first if it doesn't.
 > of creating the policy — the first successful token exchange permanently
 > activates it.
 
-## 4. CI/CD (recommended once the repo is public)
+## 4. CI/CD
 
-Automate both publishes on every release with GitHub Actions. The
+`.github/workflows/publish.yaml` publishes on every GitHub Release (or
+manual dispatch) — see [release.md](./release.md) for the `release.sh`
+flow:
+
+- **VS Marketplace**: `vsce publish --oidc` — no secret needed (Trusted
+  Publishing, see [Option B](#option-b--federated-identity--github-actions-recommended-going-forward)).
+- **Open VSX**: `ovsx publish` — needs the `OVSX_PAT` repo secret; the job
+  skips cleanly while it's unset.
+
+Alternatively, the
 [`open-vsx/publish-extensions`](https://github.com/open-vsx/publish-extensions)
-template workflow already handles:
-
-- `vsce package` + `vsce publish` to the VS Marketplace (`VSCE_PAT` secret,
-  or OIDC)
-- `ovsx publish` to Open VSX (`OVSX_PAT` secret)
-- attaching the `.vsix` to GitHub Releases
-
-Secrets needed: `VSCE_PAT` (Marketplace) and `OVSX_PAT` (Open VSX).
+template workflow covers both registries plus attaching the `.vsix` to
+GitHub Releases, at the cost of storing a Marketplace PAT.
 
 ## 5. Verify
 

@@ -1,24 +1,31 @@
+# Releasing the Extension
+
 ## Every release
 
-1. Commit and push to `main`.
-2. Publish — either:
-   - **GitHub Release**: *Releases → Draft a new release* → create a tag
-     `vX.Y.Z` → publish. The workflow runs automatically and publishes
-     version `X.Y.Z`.
-   - **Manual**: *Actions → Publish extension → Run workflow* → pick a
-     branch or tag. Optionally enter a version; if empty, it uses the tag
-     name (when a tag is selected) or the `package.json` version.
-3. Watch the run: **Actions → Publish extension**. It runs `npm ci`,
-   `compile`, `typecheck`, `test`, `npm version`, then
-   `vsce publish --oidc`.
-4. **Verify** a few minutes later:
-   <https://marketplace.visualstudio.com/items?itemName=joaduo.typescript-type-space-highlight>
+```sh
+scripts/release.sh vX.Y.Z
+```
+
+The script bumps `version` in `package.json` + lockfile, commits, tags
+`vX.Y.Z`, pushes to the GitHub remote, and creates a GitHub Release —
+which triggers `.github/workflows/publish.yaml` to publish to the VS
+Marketplace (OIDC trusted publishing) and to Open VSX.
+
+Requires: clean tracked tree, `gh auth login`, and a tag that doesn't
+exist yet. See [publishing.md](./publishing.md) for the one-time account
+setup.
+
+Manual alternative — *Actions → Publish extension → Run workflow*: pick a
+branch or tag and optionally a version (empty = tag name or `package.json`
+version).
 
 ## Notes
 
-- The version comes from the **tag** (or dispatch input) — the workflow
-  runs `npm version` before packaging, so the Marketplace version always
-  matches the release tag. `package.json` in the repo can stay at `0.0.1`.
-- The Marketplace rejects re-publishing an existing version.
-- For local packaging (`npm run package`) and Open VSX, bump `version` in
-  `package.json` manually first — the tag sync only happens in CI.
+- Registries reject re-publishing an existing version — always pick a new
+  one.
+- Open VSX publishes only once the `OVSX_PAT` repo secret exists
+  (Settings → Secrets and variables → Actions → New repository secret)
+  and the `joaduo` namespace exists on open-vsx.org; until then that job
+  skips cleanly.
+- The tag is the source of truth: the script commits the version bump, so
+  `package.json` at `vX.Y.Z` already says `X.Y.Z`.
