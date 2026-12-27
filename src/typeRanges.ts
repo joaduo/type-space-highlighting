@@ -46,6 +46,22 @@ const ERASED_MODIFIER_KINDS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.OverrideKeyword,
 ]);
 
+const SUPPORTED_FILE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts"];
+
+/**
+ * Whether a file name belongs to a TypeScript document this extension
+ * highlights: `.ts`/`.tsx`/`.mts`/`.cts` (including `.d.*` variants) or an
+ * untitled/extensionless document. Pure — testable without VS Code.
+ */
+export function isSupportedTypeScriptFileName(fileName: string): boolean {
+  const lower = fileName.toLowerCase();
+  if (SUPPORTED_FILE_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+    return true;
+  }
+  // Untitled or extensionless TypeScript documents.
+  return !/\.[a-z0-9]+$/.test(lower);
+}
+
 function scriptKindForFileName(fileName: string): ts.ScriptKind {
   const lower = fileName.toLowerCase();
   if (lower.endsWith(".tsx")) return ts.ScriptKind.TSX;

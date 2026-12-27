@@ -3,7 +3,10 @@ import {
   CamouflageCategory,
   computeCamouflageTokens,
 } from "./camoTokens";
-import { computeTypeSpaceRanges } from "./typeRanges";
+import {
+  computeTypeSpaceRanges,
+  isSupportedTypeScriptFileName,
+} from "./typeRanges";
 import type { SourceRange } from "./typeRanges";
 import {
   applyIntensity,
@@ -111,11 +114,7 @@ export function isHighlightableDocument(doc: vscode.TextDocument): boolean {
   const lang =
     doc.languageId === "typescript" || doc.languageId === "typescriptreact";
   if (!lang) return false;
-  const fn = doc.fileName.toLowerCase();
-  // .ts / .tsx (including .d.ts); .mts/.cts intentionally excluded for v1.
-  if (fn.endsWith(".ts") || fn.endsWith(".tsx")) return true;
-  // Untitled or extensionless TypeScript documents.
-  return !/\.[a-z0-9]+$/.test(fn);
+  return isSupportedTypeScriptFileName(doc.fileName);
 }
 
 let typeCache:

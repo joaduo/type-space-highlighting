@@ -98,9 +98,9 @@ modifiers (`static`, `async`, `export`, `default`).
 - TypeScript `^5.6.0` (bundled as a runtime dependency). The test suite
   runs in CI against the last patch of every supported 5.x minor —
   `5.6`, `5.7`, `5.8` and `5.9`. TypeScript 6+ is not supported yet.
-- Works on `.ts`, `.tsx` and `.d.ts` files (language ids
+- Works on `.ts`, `.tsx`, `.mts`, `.cts` and `.d.*` files (language ids
   `typescript`/`typescriptreact`), including untitled or extensionless
-  TypeScript documents. `.mts`/`.cts`/`.js`/`.jsx` are not handled yet.
+  TypeScript documents. `.js`/`.jsx`/`.mjs`/`.cjs` are not handled yet.
 
 ## Installation
 
@@ -196,14 +196,14 @@ test/
 3. Ranges are merged — overlaps and gaps containing only whitespace or
    commas collapse into contiguous spans (which is why `as User` or
    `implements I, J` read as single regions) — and applied as
-   background decorations to every visible `.ts`/`.tsx` editor. With
+   background decorations to every visible TypeScript editor. With
    `camouflage` > 0, per-token foreground colors are applied instead.
 
 ## Known limitations (v1)
 
 - Syntax-only analysis — no cross-file semantic information (by design;
   keeps it fast and self-contained).
-- `.mts`/`.cts`/`.js`/`.jsx` files are not highlighted, and documents
+- `.js`/`.jsx`/`.mjs`/`.cjs` files are not highlighted, and documents
   larger than ~1 MB are skipped.
 - Ambient `declare` blocks are covered only through the `declare`
   keyword and their inner type annotations; `enum` and `namespace`

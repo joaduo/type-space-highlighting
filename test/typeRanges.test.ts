@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { computeTypeSpaceRanges } from "../src/typeRanges";
+import {
+  computeTypeSpaceRanges,
+  isSupportedTypeScriptFileName,
+} from "../src/typeRanges";
 
 /** Extract the highlighted source text for each merged range, in order. */
 function highlighted(src: string, fileName = "file.ts"): string[] {
@@ -298,4 +301,63 @@ declare module "fs" {}`;
       ": void",
     ]);
   });
+
+  it("parses .mts files with ESM syntax (top-level await, import.meta)", () => {
+    const src = `import type { User } from './types';
+const load = async (): Promise<User> => user;
+const u: User = await load();
+const url = import.meta.url;`;
+    expect(highlighted(src, "file.mts")).toEqual([
+      `import type { User } from './types'`,
+      ": Promise<User>",
+      ": User",
+    ]);
+  });
+
+  it("parses .cts files with CJS syntax (import =, export =)", () => {
+    const src = `import dep = require('./dep');
+const opts: dep.Options = dep.defaults;
+export = dep;`;
+    expect(highlighted(src, "file.cts")).toEqual([": dep.Options"]);
+  });
+
+  it("does not parse .mts as JSX (generic arrows stay generic)", () => {
+    const src = `const f = <T>(x: T): T => x;`;
+    expect(highlighted(src, "file.mts")).toEqual(["<T>", ": T", ": T"]);
+    expect(highlighted(src, "file.cts")).toEqual(["<T>", ": T", ": T"]);
+  });
+
+  it("produces identical ranges for .mts/.cts and .ts on shared syntax", () => {
+    const src = `export interface User { id: number }
+function greet(u: User): string { return u.id; }`;
+    const ts = computeTypeSpaceRanges(src, "a.ts");
+    expect(computeTypeSpaceRanges(src, "a.mts")).toEqual(ts);
+    expect(computeTypeSpaceRanges(src, "a.cts")).toEqual(ts);
+    expect(computeTypeSpaceRanges(src, "a.d.mts")).toEqual(ts);
+    expect(computeTypeSpaceRanges(src, "a.d.cts")).toEqual(ts);
+  });
+});
+
+describe("isSupportedTypeScriptFileName", () => {
+  it.each([
+    "a.ts",
+    "a.tsx",
+    "a.d.ts",
+    "a.mts",
+    "a.cts",
+    "a.d.mts",
+    "a.d.cts",
+    "a.test.mts",
+    "A.MTS",
+    "Untitled-1",
+  ])("accepts %s", (name) => {
+    expect(isSupportedTypeScriptFileName(name)).toBe(true);
+  });
+
+  it.each(["a.js", "a.jsx", "a.mjs", "a.cjs", "a.json", "a.css", "a.mtsx"])(
+    "rejects %s",
+    (name) => {
+      expect(isSupportedTypeScriptFileName(name)).toBe(false);
+    },
+  );
 });
