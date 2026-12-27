@@ -1,0 +1,36 @@
+name: TypeScript compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: TypeScript ${{ matrix.typescript }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Last patch of every 5.x minor covered by the `typescript: ^5.6.0`
+        # dependency range. TypeScript 6+ is outside the support policy.
+        typescript: ["5.6.2", "5.7.3", "5.8.3", "5.9.3"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Pin TypeScript ${{ matrix.typescript }}
+        run: npm install --no-save "typescript@${{ matrix.typescript }}"
+
+      - name: Verify compiler version
+        run: npx tsc --version
+
+      - run: npm run typecheck
+      - run: npm test

@@ -95,6 +95,9 @@ modifiers (`static`, `async`, `export`, `default`).
 
 - VS Code `^1.85.0` or a compatible fork (developed and tested on
   Devin Desktop / Windsurf).
+- TypeScript `^5.6.0` (bundled as a runtime dependency). The test suite
+  runs in CI against the last patch of every supported 5.x minor —
+  `5.6`, `5.7`, `5.8` and `5.9`. TypeScript 6+ is not supported yet.
 - Works on `.ts`, `.tsx` and `.d.ts` files (language ids
   `typescript`/`typescriptreact`), including untitled or extensionless
   TypeScript documents. `.mts`/`.cts`/`.js`/`.jsx` are not handled yet.
