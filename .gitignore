@@ -9,3 +9,5 @@ out/
 temp/
 
 .plans-history/
+
+.blue_agent/

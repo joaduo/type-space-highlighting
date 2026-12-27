@@ -6,5 +6,12 @@ tsconfig.json
 .gitignore
 .vscodeignore
 .plans/
+.plans-history/
+temp/
+.blue_agent/
 *.vsix
 **/*.map
+.devin/
+.github/
+docs/
+scripts/
