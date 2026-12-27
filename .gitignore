@@ -6,4 +6,4 @@ out/
 
 .vscode/settings.json
 
-temp/
+temp/.plans-history/
