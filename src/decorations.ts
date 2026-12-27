@@ -4,6 +4,7 @@ import {
   computeCamouflageTokens,
 } from "./camoTokens";
 import { computeTypeSpaceRanges } from "./typeRanges";
+import type { SourceRange } from "./typeRanges";
 import {
   applyIntensity,
   applyTint,
@@ -14,7 +15,7 @@ import {
 export const SECTION = "typescript.typeSpaceHighlight";
 
 /** Skip pathologically large files (generated bundles, etc.). */
-const MAX_DOCUMENT_CHARS = 1_000_000;
+export const MAX_DOCUMENT_CHARS = 1_000_000;
 
 /** Subtle defaults used when the user has not configured a color. */
 const AUTO_DARK = "#3d4160";
@@ -28,7 +29,7 @@ function firstValidColor(...candidates: string[]): string | undefined {
   return undefined;
 }
 
-function isLightTheme(): boolean {
+export function isLightTheme(): boolean {
   const kind = vscode.window.activeColorTheme.kind;
   return (
     kind === vscode.ColorThemeKind.Light ||
@@ -125,7 +126,7 @@ let typeCache:
   | undefined;
 
 /** Camouflage percentage (0-100), clamped. 0 disables camouflage. */
-function camouflagePercent(): number {
+export function camouflagePercent(): number {
   const v = vscode.workspace
     .getConfiguration(SECTION)
     .get<number>("camouflage", 0);
@@ -142,7 +143,7 @@ function camouflagePercent(): number {
  * is fully transparent — and fades the background tint the same way, so
  * at 100% only the plain editor background remains.
  */
-function ensureDecorationTypes(isLight: boolean): {
+export function ensureDecorationTypes(isLight: boolean): {
   key: string;
   type: vscode.TextEditorDecorationType;
 }[] {
@@ -201,51 +202,50 @@ export function resetDecorationTypes(): void {
   typeCache = undefined;
 }
 
-export function applyToEditor(editor: vscode.TextEditor): void {
-  const light = isLightTheme();
-  const decoTypes = ensureDecorationTypes(light);
+/**
+ * Compute the type-space ranges grouped by decoration key: `"bg"` for normal
+ * mode, or one key per camouflage category when camouflage is active. Pure with
+ * respect to colors/percentages — those only affect decoration types.
+ */
+export function computeGroupedRanges(
+  text: string,
+  fileName: string,
+  camo: boolean,
+): Map<string, SourceRange[]> {
+  const byKey = new Map<string, SourceRange[]>();
+  if (!camo) {
+    byKey.set("bg", computeTypeSpaceRanges(text, fileName));
+    return byKey;
+  }
+  for (const tok of computeCamouflageTokens(text, fileName)) {
+    const list = byKey.get(tok.category) ?? [];
+    list.push(tok);
+    byKey.set(tok.category, list);
+  }
+  return byKey;
+}
 
+/**
+ * Convert cached source ranges to `vscode.Range`s and apply them to the
+ * editor. Every cached decoration type is set — used ones get their ranges,
+ * the rest are cleared so theme/config switches leave no stale decorations.
+ */
+export function renderToEditor(
+  editor: vscode.TextEditor,
+  grouped: Map<string, SourceRange[]>,
+  decoTypes: { key: string; type: vscode.TextEditorDecorationType }[],
+): void {
   const doc = editor.document;
-  const cfg = vscode.workspace.getConfiguration(SECTION);
-  const enabled =
-    cfg.get<boolean>("enabled", true) && isHighlightableDocument(doc);
-  const text = enabled ? doc.getText() : "";
-  const camo = camouflagePercent();
-
-  // Group source ranges by decoration key, then convert to vscode.Range.
   const byKey = new Map<string, vscode.Range[]>();
-  const addRanges = (key: string, ranges: { start: number; end: number }[]) => {
-    if (ranges.length === 0) return;
-    const list = byKey.get(key) ?? [];
+  for (const [key, ranges] of grouped) {
+    if (ranges.length === 0) continue;
+    const list: vscode.Range[] = [];
     for (const r of ranges) {
       list.push(new vscode.Range(doc.positionAt(r.start), doc.positionAt(r.end)));
     }
     byKey.set(key, list);
-  };
-
-  if (text.length > 0 && text.length <= MAX_DOCUMENT_CHARS) {
-    if (camo <= 0) {
-      addRanges("bg", computeTypeSpaceRanges(text, doc.fileName));
-    } else {
-      const grouped = new Map<string, { start: number; end: number }[]>();
-      for (const tok of computeCamouflageTokens(text, doc.fileName)) {
-        const list = grouped.get(tok.category) ?? [];
-        list.push(tok);
-        grouped.set(tok.category, list);
-      }
-      for (const [cat, rs] of grouped) addRanges(cat, rs);
-    }
   }
-
-  // Set every cached type: used ones get their ranges, the rest are cleared
-  // so theme/config switches leave no stale decorations behind.
   for (const { key, type } of decoTypes) {
     editor.setDecorations(type, byKey.get(key) ?? []);
-  }
-}
-
-export function refreshAll(): void {
-  for (const editor of vscode.window.visibleTextEditors) {
-    applyToEditor(editor);
   }
 }
