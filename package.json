@@ -91,7 +91,7 @@
     "package": "vsce package --no-dependencies"
   },
   "dependencies": {
-    "typescript": "^5.6.0"
+    "typescript": "^6.0.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
