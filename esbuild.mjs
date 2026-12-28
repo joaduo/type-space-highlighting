@@ -11,6 +11,7 @@ const options = {
   target: "node18",
   external: ["vscode"],
   sourcemap: true,
+  minify: true,
   logLevel: "info",
 };
 
