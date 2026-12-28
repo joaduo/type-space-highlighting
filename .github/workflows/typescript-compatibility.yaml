@@ -13,9 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Last patch of every 5.x minor covered by the `typescript: ^5.6.0`
-        # dependency range. TypeScript 6+ is outside the support policy.
-        typescript: ["5.6.2", "5.7.3", "5.8.3", "5.9.3"]
+        # Last patch of every 6.x minor covered by the `typescript: ^6.0.3`
+        # dependency range. Add new minors here as they are released.
+        # TypeScript 7 (native port) has a different API and is not supported.
+        # Added 5.9 to have some 5.x coverage
+        typescript: ["5.9.3", "6.0.3"]
     steps:
       - uses: actions/checkout@v4
 
